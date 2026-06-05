@@ -1,0 +1,10 @@
+# Ignore compiled binaries
+c18_sanitizer_engine
+c18_race_exploit
+
+# Ignore compiler intermediate files
+*.o
+src/*.o
+
+# Ignore system configuration or hidden files
+.DS_Store

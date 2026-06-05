@@ -7,7 +7,6 @@
 
 #define BATCH_COUNT 10000000
 
-uint32_t race_counter = 0;
 
 void* producer_hardware_loop(void* arg) {
     (void)arg;
@@ -23,8 +22,7 @@ void* producer_hardware_loop(void* arg) {
 
     while (pkt_id < BATCH_COUNT) {
         if (enqueue_packet(pkt_id, raw_payload, 16) == 0) {
-            pkt_id++;
-            race_counter++;
+            pkt_id++;            
             if (pkt_id % 2500000 == 0) {
                 printf("[CORE 1 MONITOR] Tail advanced to: %u\n", pkt_id);
             }
@@ -47,8 +45,7 @@ void* consumer_hardware_loop(void* arg) {
 
     while (processed_id < BATCH_COUNT) {
         if (dequeue_packet(&received_packet) == 0) {
-            processed_id++;
-            race_counter++;
+            processed_id++;            
             if (processed_id % 2500000 == 0) {
                 printf("[CORE 2 MONITOR] Head advanced to: %u\n", processed_id);
             }

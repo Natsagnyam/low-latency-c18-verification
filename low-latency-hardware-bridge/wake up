@@ -1,0 +1,34 @@
+
+
+
+echo "0000:04:00.0" | sudo tee /sys/bus/pci/drivers/e1000e/unbind
+
+# Force the device out of runtime sleep state
+echo "on" | sudo tee /sys/bus/pci/devices/0000:04:00.0/power/control
+
+# Force configuration command registry to open Memory and Bus Master states
+sudo setpci -s 04:00.0 COMMAND=0x07
+
+sudo od -Ax -t x4 -j 0x00E00 -N 4 /sys/bus/pci/devices/0000:04:00.0/resource0
+
+cd dpdk_2026May/
+
+
+sudo ./wake_nic 0xf31c0000
+
+
+# 8. Force the PCIe slot out of sleep into the D0 Active State
+sudo setpci -s 04:00.0 44.w=0x0000
+
+# 9. Clear ASPM power-gating limits to keep the reference clock ticking
+sudo setpci -s 04:00.0 0x88.w=0x0000
+sudo setpci -s 04:00.0 0xac.w=0x0000
+
+# 10. Open the Bus Master and Memory Access gates wide open
+sudo setpci -s 04:00.0 COMMAND=0x147
+
+# 11. Point the internal configuration tunnel index to the Device Control Register
+sudo setpci -s 04:00.0 0x98.l=0x00000000
+
+# 12. 🔥 THE INDIRECT CATALYST: Clear power down and toggle Set Link Up (SLU)
+sudo setpci -s 04:00.0 0x9C.l=0x00000040

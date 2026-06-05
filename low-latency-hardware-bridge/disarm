@@ -1,0 +1,78 @@
+
+
+
+sudo pkill -9 -f Tx_Router_ASROCK
+sudo pkill -9 -f park_warehouse
+
+sudo devmem2 0xf31cc00 w 0x1B020100
+
+
+echo "0000:04:00.0" | sudo tee /sys/bus/pci/drivers/e1000e/bind
+lspci -v -d 8086:10d3 | grep "Kernel driver"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# 6. Completely unbind the e1000e network driver from the PCIe slot
+echo "0000:04:00.0" | sudo tee /sys/bus/pci/devices/0000:04:00.0/driver/unbind 2>/dev/null || echo "Already unbound"
+
+# 7. Force the PCIe power tracking configuration to stay wide awake
+echo "on" | sudo tee /sys/bus/pci/devices/0000:04:00.0/power/control
+
+
+
+
+
+
+
+
+
+
+
+
+🔄 1. Tear Down the User-Space Engine
+If your transmitter (Tx_Router_ASROCK) or warehouse anchor is actively running in any terminal or suspended in the background, force-kill them to release the memory hooks:
+
+Bash
+sudo pkill -9 -f Tx_Router_ASROCK
+sudo pkill -9 -f park_warehouse
+
+🎛️ 2. Reset the LED Control Register
+Before handing the card back to the kernel, reset the LEDCTL register back to its default hardware mode so it stops forcing manual power to the lights.
+
+Using your calculated address line (0xf31c0000 base + 0x00e00 offset):
+
+Bash
+
+sudo devmem2 0xf31cc00 w 0x1B020100
+
+(The LEDs will immediately drop their forced-on state and return to normal hardware tracking mode).
+
+🔌 3. Re-bind the Card to the Linux Kernel Driver
+Now, command the PCI bus management layer to attach the standard e1000e kernel module back to your hardware slot 04:00.0:
+
+Bash
+echo "0000:04:00.0" | sudo tee /sys/bus/pci/drivers/e1000e/bind
+
+📊 4. Verify the Recovery Status
+Verify that the kernel has successfully assumed command of the control room and re-allocated its baseline resources:
+
+Bash
+lspci -v -d 8086:10d3 | grep "Kernel driver"
+
+Expected Output:
+Kernel driver in use: e1000e

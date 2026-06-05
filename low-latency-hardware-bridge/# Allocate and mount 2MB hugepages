@@ -1,0 +1,7 @@
+# Allocate and mount 2MB hugepages
+echo 10 | sudo tee /proc/sys/vm/nr_hugepages
+sudo mkdir -p /mnt/huge
+sudo mount -t hugetlbfs nodev /mnt/huge 2>/dev/null
+
+# Launch your memory anchor
+sudo ./parkhouse

@@ -1,0 +1,84 @@
+
+
+# 1. Kill the stuck transmitter loop
+sudo pkill -9 -f Tx_Router_ASROCK
+
+
+# 1. Force the PCIe Slot out of sleep into the D0 Fully Active state
+sudo setpci -s 04:00.0 44.w=0x0000
+
+# 2. Kill the motherboard's power-gating (ASPM) to keep the reference clock stable
+sudo setpci -s 04:00.0 0x88.w=0x0000
+sudo setpci -s 04:00.0 0xac.w=0x0000
+
+# 3. Open the Bus Master and Memory Access gates wide open
+sudo setpci -s 04:00.0 COMMAND=0x147
+
+# 4. 🔥 THE GOLDEN KEY: Force the LEDs ON via the PCI Configuration Space portal
+# This writes directly into the chip's internal layout to route electrical power to the port
+sudo setpci -s 04:00.0 0xE0.l=0x0E0E0E0E
+
+
+# Allocate and mount 2MB hugepages
+echo 10 | sudo tee /proc/sys/vm/nr_hugepages
+sudo mkdir -p /mnt/huge
+sudo mount -t hugetlbfs nodev /mnt/huge 2>/dev/null
+
+# Launch your memory anchor
+sudo ./parkhouse
+
+
+
+echo "0000:04:00.0" | sudo tee /sys/bus/pci/drivers/e1000e/unbind
+
+# Force the device out of runtime sleep state
+echo "on" | sudo tee /sys/bus/pci/devices/0000:04:00.0/power/control
+
+# Force configuration command registry to open Memory and Bus Master states
+sudo setpci -s 04:00.0 COMMAND=0x07
+
+sudo od -Ax -t x4 -j 0x00E00 -N 4 /sys/bus/pci/devices/0000:04:00.0/resource0
+
+cd dpdk_2026May/
+
+
+sudo ./wake_nic 0xf31c0000
+
+
+
+
+sudo ./get_pa 5806 0x72238cc00000
+
+
+
+// pass the card's MMIO register base address (0xf31c0000) fixed
+sudo ./wake_nic 0xf31c0000
+
+sudo taskset -c 1 ./Tx_Router_ASROCK 0x13cba3000
+
+
+
+
+
+echo "0000:04:00.0" | sudo tee /sys/bus/pci/drivers/e1000e/unbind
+# 1. Force the PCIe Slot out of D3 sleep into the D0 Fully Active state
+sudo setpci -s 04:00.0 44.w=0x0000
+
+# 2. Open the Bus Master and Memory Access decoding lines
+sudo setpci -s 04:00.0 COMMAND=0x147
+
+# 3. Write to the Device Control Register (CTRL) via the Config Tunnel
+# We target the lowest 32 bits of the MMIO window using the 0x98/0x9C portal.
+# First, tell the portal we want to target offset 0x00000 (Device Control)
+sudo setpci -s 04:00.0 0x98.l=0x00000000
+
+# 4. 🔥 THE INDIRECT CATALYST: Toggle the Power-Down clear and Set Link Up bits
+# We write a value that clears Bit 11 (PHY Power Down) and asserts Bit 6 (Set Link Up - SLU)
+# This forces the internal voltage regulators to turn on the transceiver.
+sudo setpci -s 04:00.0 0x9C.l=0x00000040
+
+
+
+
+# Watch the first 256 bytes of the Hugepage memory matrix change in real-time
+sudo watch -n 0.5 "hexdump -C -n 256 /mnt/huge/natska_shm"

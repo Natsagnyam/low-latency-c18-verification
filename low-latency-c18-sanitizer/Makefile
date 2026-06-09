@@ -9,6 +9,9 @@ all: $(TARGET)
 $(TARGET): src/packet_pipeline.c src/main.c
 	$(CC) $(CFLAGS) -o $(TARGET) src/packet_pipeline.c src/main.c
 
+run:
+	setarch $$(uname -m) -R ./c18_sanitizer_engine
+	
 clean:
 	rm -f src/*.o $(TARGET)
 
